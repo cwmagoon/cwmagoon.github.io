@@ -197,7 +197,7 @@ redirect_from:
     .mini-item {
       flex: none;
       height: var(--mini-h);
-      aspect-ratio: 16 / 9;
+      width: calc(var(--mini-h) * 16 / 9);  /* explicit: iOS Safari ignores aspect-ratio on a button */
       margin: 0 6px 0 0;  /* margins, not gap, so the two halves of the track are exactly equal */
       padding: 0;
       border: 0;
@@ -2924,7 +2924,10 @@ We explore applications of differentiable optimization in classic computational 
     if (!frame && onScreen && !document.hidden) { lastTime = 0; frame = requestAnimationFrame(tick); }
   }
   measure(); place();
-  if (window.ResizeObserver) new ResizeObserver(function () { measure(); place(); }).observe(gallery);
+  if (window.ResizeObserver) {
+    var resize = new ResizeObserver(function () { measure(); place(); });
+    resize.observe(gallery); resize.observe(track);
+  }
 
   /* A mouse resting on the strip holds it; it moves on as soon as the mouse leaves */
   gallery.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hovered = true; });
