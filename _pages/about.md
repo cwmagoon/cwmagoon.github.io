@@ -203,12 +203,11 @@ redirect_from:
       border: 0;
       border-radius: 6px;
       overflow: hidden;
-      background: #111;
+      background: #111 center / cover no-repeat;  /* the script puts the poster here, behind the video */
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);  /* white-background videos keep an edge on the light page */
       cursor: pointer;
     }
     .mini-item video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-    .mini-item video.light-video { background: #fff; }
     .mini-item:focus-visible { outline: 2px solid #4b8fd6; outline-offset: -2px; }
   }
 
@@ -526,6 +525,8 @@ redirect_from:
   }
 
   video.clickable-figure { display: block; aspect-ratio: 16 / 9; object-fit: cover; background: #111; }
+  /* Clip on the compositor, so phones do not flash black while a zoomed video plays inside a rounded frame */
+  .video-player { isolation: isolate; -webkit-mask-image: -webkit-radial-gradient(white, black); }
   /* Card videos are zoomed toward the bubbles; the frame clips the rest */
   .figure-with-text:has(> video), .video-player { overflow: hidden; border-radius: 6px; }
   .project-card video.clickable-figure.zoom-pair { transform: scale(1.5); transform-origin: 46% 42%; }
@@ -1570,11 +1571,20 @@ document.addEventListener('DOMContentLoaded', function () {
   var stackObserver = new MutationObserver(updatePlayback);
   document.addEventListener('visibilitychange', updatePlayback);
 
+  /* The poster also sits behind the picture, so a phone that drops and reloads its decoder shows it, not black */
+  function posterBehind(video, poster) {
+    if (!poster) return;
+    video.style.backgroundImage = 'url("' + poster + '")';
+    video.style.backgroundSize = 'cover';
+    video.style.backgroundPosition = 'center';
+  }
+
   function addVideoPlayer(frame, video) {
     var player = document.createElement('div');
     player.className = 'video-player';
     frame.insertBefore(player, video);
     player.appendChild(video);
+    posterBehind(video, video.getAttribute('poster'));
 
     var scrubber = document.createElement('input');
     scrubber.type = 'range';
@@ -2883,8 +2893,11 @@ We explore applications of differentiable optimization in classic computational 
       var video = document.createElement('video');
       video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'none';
       video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
-      video.poster = source.getAttribute('poster') || '';
-      video.src = source.getAttribute('src');
+      /* A small copy of the card's video; it is attached only while on screen (see updatePlayback) */
+      video.dataset.src = source.getAttribute('src').replace('/videos/', '/videos/mini/');
+      video.dataset.time = '0';
+      var poster = source.getAttribute('poster');
+      if (poster) button.style.backgroundImage = 'url("' + poster + '")';
       if (source.classList.contains('light-video')) video.classList.add('light-video');
       button.appendChild(video);
       button.addEventListener('click', function () { show(card); });
@@ -2946,15 +2959,35 @@ We explore applications of differentiable optimization in classic computational 
     if (swallowClick) { e.preventDefault(); e.stopPropagation(); swallowClick = false; }
   }, true);
 
-  /* Play what is on screen, read on a slow timer that runs only while the strip itself is on screen */
+  /* Play what is on screen, read on a slow timer that runs only while the strip itself is on screen. A thumbnail
+     holds its video only while on screen: phones decode just a few videos at once, and twenty attached players
+     (with the cards' own) left the strip blank. A thumbnail that leaves gives its player back and resumes later
+     from the same moment; its poster, behind it, covers the reload. */
   var onScreen = false, timer = 0;
+  function attach(video) {
+    if (video.getAttribute('src')) return;
+    var t = +video.dataset.time;
+    if (t > 0) video.addEventListener('loadedmetadata', function () {
+      if (t < video.duration) video.currentTime = t;
+    }, { once: true });
+    video.src = video.dataset.src;
+  }
+  function detach(video) {
+    if (!video.getAttribute('src')) return;
+    video.dataset.time = video.currentTime || 0;
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  }
   function updatePlayback() {
     var view = gallery.getBoundingClientRect();
     items.forEach(function (video) {
       var r = video.getBoundingClientRect();
-      var visible = onScreen && !document.hidden && view.width > 0 && r.right > view.left - 40 && r.left < view.right + 40;
-      if (visible) { if (video.paused) video.play().catch(function () {}); }
-      else if (!video.paused) video.pause();
+      var near = onScreen && view.width > 0 && r.right > view.left - 40 && r.left < view.right + 40;
+      if (!near) { detach(video); return; }
+      attach(video);
+      if (document.hidden) video.pause();
+      else if (video.paused) video.play().catch(function () {});
     });
   }
   function setOnScreen(value) {
