@@ -2312,7 +2312,7 @@ We model biological systems comprised of microscale active swimmers, which colle
 <div class="project-card">
 <h3>Adaptive Polar Closure</h3>
 <div class="figure-with-text">
-<video src="/videos/adaptive_polar_closure.mp4?v=7e41af0e" poster="/images/adaptive_polar_closure_poster.jpg" class="clickable-figure light-video" muted loop playsinline preload="none" aria-label="Quasiequilibrium closure distribution and its moments, beside the canonical feasible domain and a chart cross-section"></video>
+<video src="/videos/adaptive_polar_closure.mp4?v=b9e11487" poster="/images/adaptive_polar_closure_poster.jpg" class="clickable-figure light-video" muted loop playsinline preload="none" aria-label="Quasiequilibrium closure distribution and its moments, beside the canonical feasible domain and one Chebyshev leaf of the interpolant"></video>
 <div class="figure-text">
 An adaptive closure for continuum models of polar active fluids.
 </div>
