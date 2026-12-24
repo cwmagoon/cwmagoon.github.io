@@ -371,6 +371,33 @@ redirect_from:
     grid-auto-columns: var(--strip-card-width);
   }
   .research-strip .project-group { min-height: var(--strip-group-height, auto); }
+  .research-strip .research-groups { cursor: grab; }
+  .research-strip .research-groups.is-dragging, .research-strip .research-groups.is-dragging * { cursor: grabbing; user-select: none; }
+  /* Arrows at the window's edges, level with the middle of the cards: each press moves the gallery by one card */
+  .research-strip { position: relative; }
+  .strip-arrow { display: none; }
+  .research-strip .strip-arrow {
+    --edge: calc(0.75rem - var(--strip-inset, 0px));  /* the window's left edge, from inside #research's padding */
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: calc(0.5rem + var(--strip-group-height, 24rem) / 2);
+    left: calc(var(--edge) + 0.6rem);
+    z-index: 4;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    transform: translateY(-50%);
+    border: 1px solid #c9c9cf;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.94);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.16);
+    cursor: pointer;
+  }
+  .research-strip .strip-arrow-next { left: calc(var(--edge) + var(--strip-full-width, 100vw) - 3.35rem); }
+  .strip-arrow:hover { border-color: #55555c; box-shadow: 0 3px 12px rgba(0,0,0,0.26); }
+  .strip-arrow:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
+  .strip-arrow svg { width: 20px; height: 20px; fill: none; stroke: #333; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   /* While the gallery shows: a quiet note near the bottom of the window, centred, that scrolling down turns it into
      the grid. Not a control. */
   .research-grid-hint { display: none; }
@@ -1988,6 +2015,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     area.addEventListener('pointerenter', function (e) {
       if (e.pointerType !== 'mouse' || !hoverOpen.matches || !inGallery() || hoverBlocked === origin) return;
+      if (e.buttons || research.querySelector('.just-dragged')) return;  /* the gallery is being dragged, not read */
       window.clearTimeout(hoverOpenTimer);
       hoverOpenTimer = window.setTimeout(function () {
         if (isAnimating || activeTrigger || !inGallery()) return;
@@ -2000,6 +2028,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }, HOVER_OPEN_MS);
     });
     area.addEventListener('pointerleave', function () { window.clearTimeout(hoverOpenTimer); });
+    area.addEventListener('pointerdown', function () { window.clearTimeout(hoverOpenTimer); });
   }
 
   /* The panel counts as left once the pointer is off both the panel and the figure it grew from */
@@ -2395,6 +2424,8 @@ We explore applications of differentiable optimization in classic computational 
 </div>
 
 </div>
+<button type="button" class="strip-arrow strip-arrow-prev" aria-label="Previous project" aria-controls="research-groups"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+<button type="button" class="strip-arrow strip-arrow-next" aria-label="Next project" aria-controls="research-groups"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
 <p class="research-grid-hint" aria-hidden="true">Grid<svg viewBox="0 0 16 16"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></p>
 </div>
 
@@ -2475,6 +2506,7 @@ We explore applications of differentiable optimization in classic computational 
   var resumeDelay = 4500;
   var hoverPointer = window.matchMedia('(any-hover: hover)');
   var modal = document.getElementById('desc-modal');
+  var glideLeft = 0;  /* px still to go of a move the visitor asked for (an arrow, or the end of a flick) */
 
   var groupStarts = [];
   var cycleWidth = 0;
@@ -2551,6 +2583,7 @@ We explore applications of differentiable optimization in classic computational 
   function stopStripScroll() {
     cancelAnimationFrame(scrollFrame);
     scrollFrame = 0;
+    glideLeft = 0;
   }
 
   function startStripScroll(delay) {
@@ -2571,8 +2604,14 @@ We explore applications of differentiable optimization in classic computational 
         resumeAt = now + resumeDelay;
       }
       /* Hovering a card or an open panel only holds the gallery while it lasts; it moves on the moment it ends */
-      var hovering = (hoverPointer.matches && strip.querySelector('.project-card:hover')) || modal.classList.contains('active');
-      if (now >= resumeAt && !document.hidden && !interacting && !hovering) {
+      var hovering = (hoverPointer.matches && research.querySelector('.project-card:hover, .strip-arrow:hover')) || modal.classList.contains('active');
+      if (glideLeft) {
+        /* Ease out: each frame covers a fixed share, per unit time, of what is left */
+        var share = glideLeft * (1 - Math.exp(-Math.min(50, now - lastTime) / GLIDE_MS));
+        var glideStep = Math.abs(glideLeft) <= 1 ? glideLeft : Math.sign(share) * Math.max(1, Math.round(Math.abs(share)));
+        scrollStripBy(glideStep);
+        glideLeft -= glideStep;
+      } else if (now >= resumeAt && !document.hidden && !interacting && !hovering) {
         remainder += Math.min(50, now - lastTime) * 0.0735;
         var pixels = Math.floor(remainder);
         if (pixels) {
@@ -2589,6 +2628,75 @@ We explore applications of differentiable optimization in classic computational 
   function pauseStripScroll() {
     resumeAt = performance.now() + resumeDelay;
   }
+
+  /* Moves the visitor asks for. They go through scrollStripBy, so the gallery has no end in either direction. */
+  var GLIDE_MS = 110;
+  function glideStripBy(pixels) {
+    pauseStripScroll();
+    if (reducedMotion.matches) scrollStripBy(pixels);
+    else glideLeft += pixels;
+  }
+
+  /* Bring the next (1) or previous (-1) card to where the page text starts, counting from where a move already
+     under way will end, so quick presses add up */
+  function stepStrip(direction) {
+    if (!cycleWidth) return;
+    var origin = strip.getBoundingClientRect().left + parseFloat(getComputedStyle(strip).paddingLeft) + glideLeft;
+    var slack = 4;  /* px within which a card counts as already there */
+    var steps = Array.from(strip.querySelectorAll('.projects-grid > *'), function (card) {
+      var ahead = direction * (card.getBoundingClientRect().left - origin) - slack;
+      return ((ahead % cycleWidth) + cycleWidth) % cycleWidth + slack;
+    });
+    glideStripBy(direction * Math.round(Math.min.apply(null, steps)));
+  }
+  research.querySelector('.strip-arrow-prev').addEventListener('click', function () { stepStrip(-1); });
+  research.querySelector('.strip-arrow-next').addEventListener('click', function () { stepStrip(1); });
+
+  /* Drag with the mouse; touch screens already swipe the strip. The paper stack keeps its own drag, which turns it.
+     A press that does not move stays a click. */
+  var drag = null, swallowClick = false;
+  strip.addEventListener('dragstart', function (event) {
+    if (research.classList.contains('research-strip')) event.preventDefault();
+  });
+  strip.addEventListener('pointerdown', function (event) {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || !research.classList.contains('research-strip') ||
+        event.target.closest('.card-stack, .video-scrubber')) return;
+    glideLeft = 0;
+    drag = { id: event.pointerId, startX: event.clientX, x: event.clientX, time: event.timeStamp, speed: 0, live: false };
+  });
+  strip.addEventListener('pointermove', function (event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (!drag.live) {
+      if (Math.abs(event.clientX - drag.startX) < 6) return;
+      drag.live = true;
+      strip.setPointerCapture(event.pointerId);
+      strip.classList.add('is-dragging', 'just-dragged');
+      window.getSelection().removeAllRanges();
+    }
+    var moved = event.clientX - drag.x, elapsed = event.timeStamp - drag.time;
+    if (elapsed > 0) drag.speed = 0.8 * drag.speed + 0.2 * moved / elapsed;
+    drag.x = event.clientX;
+    drag.time = event.timeStamp;
+    scrollStripBy(-moved);
+  });
+  function endDrag(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    var ended = drag;
+    drag = null;
+    if (!ended.live) return;
+    strip.classList.remove('is-dragging');
+    swallowClick = true;
+    setTimeout(function () { swallowClick = false; }, 0);
+    setTimeout(function () { if (!drag) strip.classList.remove('just-dragged'); }, 800);
+    /* A flick carries on a little; a pointer held still before letting go does not */
+    var carry = event.timeStamp - ended.time < 80 && !reducedMotion.matches ? -ended.speed * 180 : 0;
+    glideStripBy(Math.round(carry));
+  }
+  strip.addEventListener('pointerup', endDrag);
+  strip.addEventListener('pointercancel', endDrag);
+  strip.addEventListener('click', function (event) {
+    if (swallowClick) { event.preventDefault(); event.stopPropagation(); swallowClick = false; }
+  }, true);
 
   /* Scrolling past GRID_AT turns the gallery into the grid; scrolling back above STRIP_AT turns it back. The gap
      between them keeps it from flickering at one position, and the strip view always leaves the page at least
@@ -2610,8 +2718,8 @@ We explore applications of differentiable optimization in classic computational 
         /* The gallery spans the window (less the scrollbar): it starts at the window's left edge, and its first card
            starts where the page text does */
         var inset = research.getBoundingClientRect().left + parseFloat(getComputedStyle(research).paddingLeft);
-        strip.style.setProperty('--strip-inset', Math.max(0, Math.round(inset)) + 'px');
-        strip.style.setProperty('--strip-full-width', document.documentElement.clientWidth + 'px');
+        research.style.setProperty('--strip-inset', Math.max(0, Math.round(inset)) + 'px');
+        research.style.setProperty('--strip-full-width', document.documentElement.clientWidth + 'px');
         research.style.minHeight = available + STRIP_ROOM + 'px';
       } else {
         research.style.minHeight = '';
@@ -2638,11 +2746,11 @@ We explore applications of differentiable optimization in classic computational 
     /* The strip's measurements change only with the window, so returning to it reuses them */
     if (showStrip && (needsMeasurement || !cycleWidth)) {
       measureCycle();
-      strip.style.removeProperty('--strip-group-height');
+      research.style.removeProperty('--strip-group-height');
       var rowHeight = Math.max.apply(null, Array.from(strip.children, function (group) {
         return group.offsetHeight;
       }));
-      strip.style.setProperty('--strip-group-height', rowHeight + 'px');
+      research.style.setProperty('--strip-group-height', rowHeight + 'px');
     }
     if (layoutChanged) updateBioHighlight();
     needsMeasurement = false;
@@ -2668,9 +2776,18 @@ We explore applications of differentiable optimization in classic computational 
     var units = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? strip.clientWidth : 1;
     scrollStripBy(event.deltaX * units);
   });
-  /* Only keys that move the strip pause it (Escape closing a panel is not steering the gallery) */
   strip.addEventListener('keydown', function (event) {
-    if (/^(Arrow(Left|Right)|Home|End|Page(Up|Down))$/.test(event.key)) pauseStripScroll();
+    if (/^(Home|End|Page(Up|Down))$/.test(event.key)) pauseStripScroll();
+  });
+  /* The left and right arrow keys step the gallery without a click on it first. The paper stack, a video's slider and
+     an open panel keep their own use of them, and so do shortcuts such as Alt+Left. */
+  document.addEventListener('keydown', function (event) {
+    var direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!direction || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !research.classList.contains('research-strip') || modal.classList.contains('active') ||
+        event.target.closest('input, textarea, select')) return;
+    event.preventDefault();
+    stepStrip(direction);
   });
   var intro = research.previousElementSibling;
   if (intro) new ResizeObserver(refreshLayout).observe(intro);
