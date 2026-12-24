@@ -220,8 +220,10 @@ redirect_from:
   }
 
   .pill {
-    padding: 0.12rem 0.45rem;
+    padding: 0.17em 0.64em;
     font-size: 0.7rem;
+    line-height: 1.15;
+    white-space: nowrap;
     border-radius: 4px;
     background: #e6dbff;
     color: #4b2ca3;
@@ -236,8 +238,10 @@ redirect_from:
   }
 
   .pill-blue {
-    padding: 0.12rem 0.45rem;
+    padding: 0.17em 0.64em;
     font-size: 0.7rem;
+    line-height: 1.15;
+    white-space: nowrap;
     border-radius: 4px;
     background: #cce5ff;
     color: #004085;
@@ -249,6 +253,11 @@ redirect_from:
   .pill-blue:hover {
     background: #b3d7ff;
     box-shadow: 0 1px 4px rgba(0,64,133,0.15);
+  }
+
+  /* Centre the capitals in the pill, not the line box, which leaves room below for descenders */
+  @supports (text-box: trim-both cap alphabetic) {
+    .pill, .pill-blue { text-box: trim-both cap alphabetic; padding-top: 0.42em; padding-bottom: 0.42em; }
   }
 
   .email-line {
@@ -290,7 +299,7 @@ redirect_from:
     border: 1px solid rgba(0, 0, 0, 0.08) !important;
   }
   .group-title {
-    font-size: 1.15rem;
+    font-size: min(1.15rem, 1.17vw);  /* shorter than the cards beside it, so it never stretches their row */
     font-weight: bold;
     margin: 0;
     padding: 1rem 0.55rem;
@@ -465,7 +474,7 @@ redirect_from:
     .project-card { padding: 1.1rem 1.2rem; }
     .project-card .authors { font-size: 0.88rem; margin-top: 0.55rem; }
     .project-card .venue { font-size: 0.8rem; }
-    .project-card .pill, .project-card .pill-blue { font-size: 0.78rem; padding: 0.18rem 0.55rem; }
+    .project-card { --pill-size: 0.78rem; }
   }
 
   @media (max-width: 600px) {
@@ -763,8 +772,16 @@ redirect_from:
   /* Links sit at the foot of the card, so they line up across cards whatever is above them */
   .project-card .links.pill-links {
     flex-wrap: nowrap;
+    gap: min(0.4rem, 3cqi);
     overflow: hidden;
     margin-top: auto;
+  }
+  /* Pills shrink with the card, so that four of them always fit on one line */
+  .project-card .pill, .project-card .pill-blue {
+    font-size: min(var(--pill-size, 0.7rem), 5.2cqi);
+    padding-left: 0.5em;
+    padding-right: 0.5em;
+    will-change: transform;  /* its own layer: the text keeps its place in the pill at fractional display scalings */
   }
 
   /* Scale text only when a card is narrower than 260px (window squished) */
@@ -772,11 +789,6 @@ redirect_from:
     .authors,
     .series-authors { font-size: clamp(0.45rem, 4.5cqi, 0.75rem); }
     .venue, .series-venue { font-size: clamp(0.4rem, 4.2cqi, 0.7rem); }
-    .pill, .pill-blue {
-      font-size: clamp(0.4rem, 4.4cqi, 0.7rem);
-      padding: 0.12rem clamp(0.2rem, 3cqi, 0.45rem);
-      white-space: nowrap;
-    }
   }
 
   .modal-title { font-size: 1.08rem; font-weight: bold; margin: 0 0 0.45rem 0; line-height: 1.3; }
@@ -2619,6 +2631,10 @@ We explore applications of differentiable optimization in classic computational 
       }
     }
 
+    /* Refit the titles first: the heights measured next depend on their size */
+    var layoutChanged = needsMeasurement || showStrip !== wasStrip;
+    if (layoutChanged) research.dispatchEvent(new Event('research-layout-change'));
+
     /* The strip's measurements change only with the window, so returning to it reuses them */
     if (showStrip && (needsMeasurement || !cycleWidth)) {
       measureCycle();
@@ -2628,10 +2644,7 @@ We explore applications of differentiable optimization in classic computational 
       }));
       strip.style.setProperty('--strip-group-height', rowHeight + 'px');
     }
-    if (needsMeasurement || showStrip !== wasStrip) {
-      research.dispatchEvent(new Event('research-layout-change'));
-      updateBioHighlight();
-    }
+    if (layoutChanged) updateBioHighlight();
     needsMeasurement = false;
   }
 
