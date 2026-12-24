@@ -2410,7 +2410,7 @@ We expand the active set reduction and equivalent local problem framework of dQP
 <div class="project-card">
 <h3>Neural Mappings</h3>
 <div class="figure-with-text">
-<video src="/videos/neural_mappings_black_label.mp4" poster="/images/neural_mappings_poster.jpg" class="clickable-figure light-video" style="border-radius:0; background:#fff;" muted loop playsinline preload="none" aria-label="A 3D ant mesh flattens into a tangled planar placement, optimization untangles it, and a rainbow grid drawn on the flat map is carried back onto the ant"></video>
+<video src="/videos/neural_mappings_black_label.mp4?v=8e3cd118" poster="/images/neural_mappings_poster.jpg?v=e0d652c6" class="clickable-figure light-video" style="border-radius:0; background:#fff;" muted loop playsinline preload="none" aria-label="A 3D ant mesh flattens into a tangled planar placement, optimization untangles it, and a rainbow grid drawn on the flat map is carried back onto the ant"></video>
 <div class="figure-text">
 We explore applications of differentiable optimization in classic computational geometry tasks.
 </div>
