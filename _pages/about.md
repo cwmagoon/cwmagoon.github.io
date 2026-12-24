@@ -2244,7 +2244,7 @@ We discover, rationalize, and apply a fluid instability in which a vertically vi
 <div class="project-card">
 <h3><span class="series-number">II: </span><span class="project-title">Film-Separated Galloping Bubbles</span></h3>
 <div class="figure-with-text">
-<video src="/videos/galloping_bubbles_1.mp4?v=1123ae26" poster="/images/galloping_bubbles_1_poster.jpg" class="clickable-figure light-video" muted loop playsinline preload="none" aria-label="A bubble below a wall settles and is perturbed, its shape modes are followed in Bond number, and its galloping cross-section is shown as approximately its (1,0) plus (2,1) modes"></video>
+<video src="/videos/galloping_bubbles_1.mp4?v=28568a19" poster="/images/galloping_bubbles_1_poster.jpg" class="clickable-figure light-video" muted loop playsinline preload="none" aria-label="A bubble below a wall settles and is perturbed, its shape modes are followed in Bond number, and its galloping cross-section is shown as approximately its (1,0) plus (2,1) modes"></video>
 <div class="figure-text">
 A deep-dive experimental, numerical, and theoretical follow-up to our initial discovery of galloping bubbles, which are vertically vibrating millimetric-sized bubbles that spontaneously break symmetry and self-propel along a horizontal wall. At their heart is the parametric excitation of symmetrical and asymmetrical shape modes that together generate a non-reciprocal deformation, enabling the bubble to swim.
 </div>
@@ -2310,7 +2310,7 @@ Building on our discovery of galloping bubbles, we comprehensively investigate t
 <div class="project-card">
 <h3>Confined Polar Active Suspensions</h3>
 <div class="figure-with-text">
-<video src="/videos/confined_suspensions.mp4?v=17d14e01" poster="/images/confined_suspensions_poster.jpg?v=f6ec34ea" class="clickable-figure" muted loop playsinline preload="none" aria-label="Simulated flow and swimmers in a confined three-lobed domain, zooming in to one swimming sperm and the flow it creates"></video>
+<video src="/videos/confined_suspensions.mp4?v=09d38b83" poster="/images/confined_suspensions_poster.jpg?v=c10acfe1" class="clickable-figure" muted loop playsinline preload="none" aria-label="Simulated flow and swimmers in a confined three-lobed domain, zooming in to one swimming sperm and the flow it creates"></video>
 <div class="figure-text">
 We model biological systems comprised of microscale active swimmers, which collectively exert large-scale stresses on the fluid in which they swim to generate striking emergent dynamics.
 </div>
@@ -2324,7 +2324,7 @@ We model biological systems comprised of microscale active swimmers, which colle
 <div class="project-card">
 <h3>Adaptive Polar Closure</h3>
 <div class="figure-with-text">
-<video src="/videos/adaptive_polar_closure.mp4?v=b9e11487" poster="/images/adaptive_polar_closure_poster.jpg" class="clickable-figure light-video" muted loop playsinline preload="none" aria-label="Quasiequilibrium closure distribution and its moments, beside the canonical feasible domain and one Chebyshev leaf of the interpolant"></video>
+<video src="/videos/adaptive_polar_closure.mp4?v=c4fb2cef" poster="/images/adaptive_polar_closure_poster.jpg" class="clickable-figure light-video" muted loop playsinline preload="none" aria-label="Quasiequilibrium closure distribution and its moments, beside the canonical feasible domain and one Chebyshev leaf of the interpolant"></video>
 <div class="figure-text">
 An adaptive closure for continuum models of polar active fluids.
 </div>
@@ -2365,7 +2365,7 @@ dQP is a modular framework for differentiating the solution to a quadratic progr
 <div class="project-card">
 <h3>dOPT: Differentiating Conic Optimization</h3>
 <div class="figure-with-text">
-<video src="/videos/dOPT_schematic.mp4?v=24592876" poster="/images/dOPT_schematic_poster.jpg" class="clickable-figure light-video" style="border-radius:0; background:#fff;" muted loop playsinline preload="none" aria-label="A second-order cone and its cross section; the tangent active constraint's solutions reduce to one when the objective becomes quadratic"></video>
+<video src="/videos/dOPT_schematic.mp4?v=6f93bca4" poster="/images/dOPT_schematic_poster.jpg?v=f150c133" class="clickable-figure light-video" style="border-radius:0; background:#fff;" muted loop playsinline preload="none" aria-label="A second-order cone and its cross section; the tangent active constraint's solutions reduce to one when the objective becomes quadratic"></video>
 <div class="figure-text">
 We expand the active set reduction and equivalent local problem framework of dQP to convex conic programs, systematically characterizing a new key feature that emerges owing to curved geometries: a quadratic constraint Hessian term in the objective.
 </div>
